@@ -50,9 +50,11 @@ class SimResult:
     end_central_on_hand: np.ndarray | None = None
     last_demand_week_dealer: np.ndarray | None = None
     last_demand_week_central: np.ndarray | None = None
+    trace: list[dict] = field(default_factory=list)
 
 
-def simulate(world: World, policy: Policy) -> SimResult:
+def simulate(world: World, policy: Policy, trace: list[tuple[int, int]] | None = None) -> SimResult:
+    """Run the policy over all weeks. `trace` = (part_idx, dealer_idx) cells to log week by week."""
     cfg = world.config
     rng = np.random.default_rng(cfg.seed + 1)          # same randomness for every policy
     W, P, D = cfg.n_weeks, world.n_parts, world.n_dealers
@@ -86,7 +88,12 @@ def simulate(world: World, policy: Policy) -> SimResult:
     ws = {k: np.zeros(W) for k in keys}
     is_campaign = lines.is_campaign.values
 
+    tr: list[dict] = []
     for w in range(W):
+        if trace:
+            for (tp, td) in trace:
+                tr.append({"week": w, "part_idx": tp, "dealer_idx": td,
+                           "dealer_arrival": int(dealer_pipe[w, tp, td]), "central_arrival": int(central_pipe[w, tp])})
         # 1. receipts
         dealer_oh += dealer_pipe[w]
         central_oh += central_pipe[w]
@@ -183,8 +190,18 @@ def simulate(world: World, policy: Policy) -> SimResult:
             np.add.at(central_pipe, (w + lt, idx), order_c[idx])
             central_on_order[idx] += order_c[idx]
 
+        if trace:
+            for i, (tp, td) in enumerate(trace):
+                row = tr[-len(trace) + i]
+                in_cell = (l_part[a:b] == tp) & (l_dealer[a:b] == td)
+                row.update(demand_units=int(l_qty[a:b][in_cell].sum()), demand_lines=int(in_cell.sum()),
+                           filled_lines=int(filled[in_cell].sum()) if b > a else 0,
+                           dealer_on_hand=int(dealer_oh[tp, td]), dealer_min=int(params.dealer_min[tp, td]),
+                           dealer_max=int(params.dealer_max[tp, td]), dealer_order=int(ship[tp, td]),
+                           central_on_hand=int(central_oh[tp]), central_min=int(params.central_min[tp]),
+                           central_max=int(params.central_max[tp]), central_order=int(order_c[tp]))
         ws["dealer_inv_value"][w] = (dealer_oh.sum(axis=1) * cost).sum()
         ws["central_inv_value"][w] = (central_oh * cost).sum()
         assert (dealer_oh >= 0).all() and (central_oh >= 0).all(), "negative stock"
 
-    return SimResult(policy.name, ws, dealer_oh, central_oh, last_dem_d, last_dem_c)
+    return SimResult(policy.name, ws, dealer_oh, central_oh, last_dem_d, last_dem_c, tr)
