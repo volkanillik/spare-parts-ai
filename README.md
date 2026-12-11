@@ -13,7 +13,7 @@ availability and stock turnover at the same time**, and to prove it with numbers
 - Runs on **Google Cloud** (Vertex AI / Gemini, BigQuery, Cloud Run, Looker Studio).
   An Azure comparison is planned.
 
-> Status: 🚧 week 1, discovery and business case.
+> Status: 🚧 week 1, business case done, digital twin and baseline running.
 
 ## Why this problem
 
@@ -29,14 +29,15 @@ so availability and capital efficiency suffer. See
 | [01 · Domain concepts](docs/01-domain-concepts.md) | Fill rate, turnover, dead stock, intermittent demand; where AI fits |
 | [02 · AI opportunity portfolio](docs/02-ai-opportunity-portfolio.md) | 10 use cases, weighted scoring, MVP choice |
 | [03 · Business case and KPIs](docs/03-business-case-and-kpis.md) | KPI tree, value levers, measurement and benefit-realisation plan |
+| [04 · Digital twin](docs/04-digital-twin.md) | Simulator design, calibration against real data, baseline KPIs |
 | [Decision log](docs/decisions.md) | Key design decisions and trade-offs |
 
 ## Roadmap
 
 - [x] Domain concepts, opportunity portfolio, business case
 - [x] Real-data check (carparts dataset)
-- [ ] Digital twin of the distributor network (simulator)
-- [ ] Baseline policy (min-max) → first KPI table
+- [x] Digital twin of the distributor network (simulator)
+- [x] Baseline policy (min-max) → first KPI table
 - [ ] Forecasting (Croston/SBA/TSB, LightGBM) + safety-stock optimisation
 - [ ] MCP servers (ERP, forecast, analytics, supplier, documents)
 - [ ] Agent team + evaluation suite
@@ -46,8 +47,10 @@ so availability and capital efficiency suffer. See
 ## Quick start
 
 ```bash
-pip install pandas pyreadr
-python scripts/fetch_carparts.py
+pip install -r requirements.txt
+python scripts/fetch_carparts.py   # real carparts data
+python scripts/run_baseline.py     # generate the twin + run the P0 baseline
+pytest -q
 ```
 
 ## Data
